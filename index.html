@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>思维策略抽卡训练器</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f9fafb;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #d7dde8;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --green: #168356;
+      --amber: #b45309;
+      --rose: #be123c;
+      --shadow: 0 12px 28px rgba(31, 41, 55, 0.08);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        linear-gradient(180deg, #eef4ff 0, rgba(238, 244, 255, 0) 330px),
+        var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      line-height: 1.7;
+    }
+
+    .page {
+      width: min(960px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 34px 0 26px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: center;
+      padding: 30px;
+      background: var(--surface);
+      border: 1px solid rgba(215, 221, 232, 0.85);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: 1.16;
+      color: #12233f;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin-bottom: 16px;
+      font-size: 1.35rem;
+      color: #182338;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin-bottom: 12px;
+      font-size: 1.08rem;
+      color: #22304a;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin-bottom: 14px;
+      color: #315170;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .intro {
+      margin-bottom: 0;
+      color: var(--muted);
+    }
+
+    .deck-visual {
+      position: relative;
+      width: 138px;
+      height: 158px;
+      flex: 0 0 auto;
+    }
+
+    .mini-card {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      width: 94px;
+      height: 132px;
+      border-radius: 8px;
+      border: 1px solid rgba(31, 41, 55, 0.12);
+      color: #ffffff;
+      font-size: 1.75rem;
+      font-weight: 800;
+      box-shadow: 0 14px 30px rgba(31, 41, 55, 0.16);
+    }
+
+    .mini-card:nth-child(1) {
+      top: 18px;
+      left: 2px;
+      background: #2563eb;
+      transform: rotate(-9deg);
+    }
+
+    .mini-card:nth-child(2) {
+      top: 8px;
+      left: 36px;
+      background: #168356;
+      transform: rotate(6deg);
+    }
+
+    .mini-card:nth-child(3) {
+      top: 22px;
+      left: 68px;
+      background: #b45309;
+      transform: rotate(12deg);
+    }
+
+    .section {
+      margin-top: 18px;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid rgba(215, 221, 232, 0.88);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .steps li {
+      min-height: 76px;
+      padding: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: #39465d;
+    }
+
+    .step-number {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: #e8f0ff;
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+      gap: 14px;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      color: #344054;
+      font-weight: 700;
+    }
+
+    select,
+    input,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      color: var(--text);
+      font: inherit;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    select,
+    input {
+      min-height: 44px;
+      padding: 9px 12px;
+    }
+
+    textarea {
+      min-height: 130px;
+      padding: 11px 12px;
+      resize: vertical;
+    }
+
+    select:focus,
+    input:focus,
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    select:disabled {
+      color: #98a2b3;
+      background: #f2f4f7;
+      cursor: not-allowed;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: var(--radius);
+      color: #ffffff;
+      background: var(--primary);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 10px 18px rgba(37, 99, 235, 0.22);
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      background: #98a2b3;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .secondary-button {
+      background: #475467;
+      box-shadow: 0 10px 18px rgba(71, 84, 103, 0.18);
+    }
+
+    .secondary-button:hover {
+      background: #344054;
+    }
+
+    .ghost-button {
+      color: #344054;
+      background: #eef2f7;
+      box-shadow: none;
+    }
+
+    .ghost-button:hover {
+      background: #e2e8f0;
+    }
+
+    .card-display {
+      min-height: 178px;
+      padding: 18px;
+      background: #fbfcff;
+      border: 1px dashed #b9c5d6;
+      border-radius: var(--radius);
+    }
+
+    .empty-message {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .strategy-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .strategy-name {
+      margin: 0;
+      font-size: 1.45rem;
+      color: #12233f;
+    }
+
+    .type-tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #ffffff;
+      background: var(--green);
+      font-size: 0.88rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .type-abstract {
+      background: var(--primary);
+    }
+
+    .type-image {
+      background: var(--green);
+    }
+
+    .type-creative {
+      background: var(--amber);
+    }
+
+    .type-meta {
+      background: var(--rose);
+    }
+
+    .detail-list {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+    }
+
+    .detail-item {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid #edf0f5;
+    }
+
+    .detail-item:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .detail-label {
+      color: #526070;
+      font-weight: 800;
+    }
+
+    .detail-text {
+      color: #26364d;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .help-text {
+      margin-bottom: 18px;
+      color: var(--muted);
+    }
+
+    .record-output {
+      display: none;
+      margin: 18px 0 0;
+      padding: 18px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #101828;
+      color: #f9fafb;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.95rem;
+      line-height: 1.75;
+      white-space: pre-wrap;
+    }
+
+    .status {
+      min-height: 25px;
+      margin-top: 12px;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    footer {
+      padding: 24px 0 4px;
+      color: #667085;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100% - 22px, 960px);
+        padding-top: 18px;
+      }
+
+      header {
+        grid-template-columns: 1fr;
+        padding: 22px;
+      }
+
+      .deck-visual {
+        width: 128px;
+        height: 126px;
+        order: -1;
+      }
+
+      .mini-card {
+        width: 78px;
+        height: 106px;
+        font-size: 1.4rem;
+      }
+
+      .mini-card:nth-child(3) {
+        left: 56px;
+      }
+
+      .steps,
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .detail-item {
+        grid-template-columns: 1fr;
+        gap: 3px;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1>思维策略抽卡训练器</h1>
+        <p class="subtitle">抽取一种思维策略，完成一次简短、具体、可保存的思维训练。</p>
+        <p class="intro">本工具根据《思维训练》课程中的相关内容设计，将抽象思维、形象思维、创新思维和元认知监控等策略转化为可抽取、可练习、可记录的训练卡片。你可以随机抽取一种策略，也可以选择特定类型进行训练。完成练习后，系统将自动生成一份思维训练记录，并支持下载保存。</p>
+      </div>
+      <div class="deck-visual" aria-hidden="true">
+        <div class="mini-card">思</div>
+        <div class="mini-card">练</div>
+        <div class="mini-card">卡</div>
+      </div>
+    </header>
+
+    <section class="section" aria-labelledby="steps-title">
+      <h2 id="steps-title">使用步骤</h2>
+      <ol class="steps">
+        <li><span class="step-number">1</span>选择训练模式；</li>
+        <li><span class="step-number">2</span>点击“抽取思维策略”；</li>
+        <li><span class="step-number">3</span>阅读策略卡片中的说明和训练任务；</li>
+        <li><span class="step-number">4</span>填写你的问题、思考过程和反思总结；</li>
+        <li><span class="step-number">5</span>点击“生成训练记录”；</li>
+        <li><span class="step-number">6</span>点击“下载训练记录”，保存本次训练成果。</li>
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="choice-title">
+      <h2 id="choice-title">训练选择</h2>
+      <div class="controls">
+        <div>
+          <label for="modeSelect">训练模式</label>
+          <select id="modeSelect">
+            <option value="random">随机抽卡</option>
+            <option value="type">按类型抽卡</option>
+          </select>
+        </div>
+        <div>
+          <label for="typeSelect">思维类型</label>
+          <select id="typeSelect" disabled>
+            <option value="抽象思维策略">抽象思维策略</option>
+            <option value="形象思维策略">形象思维策略</option>
+            <option value="创新思维策略">创新思维策略</option>
+            <option value="元认知监控策略">元认知监控策略</option>
+          </select>
+        </div>
+        <button id="drawButton" type="button">抽取思维策略</button>
+      </div>
+      <p id="drawStatus" class="status" aria-live="polite"></p>
+    </section>
+
+    <section class="section" aria-labelledby="card-title">
+      <h2 id="card-title">策略卡片</h2>
+      <div id="cardDisplay" class="card-display" aria-live="polite"></div>
+    </section>
+
+    <section class="section" aria-labelledby="practice-title">
+      <h2 id="practice-title">完成你的思维训练</h2>
+      <p class="help-text">请结合上方策略卡片，写下你的真实思考。你的填写内容将用于生成本次训练记录。</p>
+      <div class="form-grid">
+        <div>
+          <label for="problemInput">我想解决的问题是：</label>
+          <textarea id="problemInput" maxlength="300" placeholder="例如：如何提高期末复习效率？如何完成一次小组作业？如何构思一个课程作品？"></textarea>
+        </div>
+        <div>
+          <label for="thinkingInput">我根据策略得到的想法是：</label>
+          <textarea id="thinkingInput" maxlength="1000" placeholder="请写下你运用该策略后产生的新思路、新分类、新方案或新发现。"></textarea>
+        </div>
+        <div>
+          <label for="reflectionInput">我的反思总结是：</label>
+          <textarea id="reflectionInput" maxlength="800" placeholder="这个策略对你有什么帮助？你是否发现了自己原来的思维局限？"></textarea>
+        </div>
+      </div>
+      <div class="button-row">
+        <button id="clearButton" class="ghost-button" type="button">清空填写内容</button>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="record-title">
+      <h2 id="record-title">记录生成与下载</h2>
+      <div class="button-row">
+        <button id="generateButton" type="button">生成训练记录</button>
+        <button id="downloadButton" class="secondary-button" type="button" disabled>下载训练记录</button>
+      </div>
+      <p id="recordStatus" class="status" aria-live="polite"></p>
+      <pre id="recordOutput" class="record-output"></pre>
+    </section>
+
+    <footer>本作品为《思维训练》课程期末作品，用于思维策略练习与学习展示。</footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    // 策略卡片数据：每张卡片包含名称、类型、解释、场景、任务和反思提示。
+    const strategyCards = [
+      {
+        name: "分类归纳法",
+        type: "抽象思维策略",
+        explanation: "分类归纳法是指把杂乱的信息按照共同特征进行分组，从而发现事物之间的联系和结构。",
+        scene: "整理知识点、分析复杂问题、归纳材料内容、准备考试复习。",
+        task: "请把你最近要完成的一项任务拆分成 3 类内容，并说明每一类的共同特点。",
+        reflection: "分类之后，你是否发现问题比原来更清晰了？"
+      },
+      {
+        name: "抓关键词法",
+        type: "抽象思维策略",
+        explanation: "抓关键词法是指从一段信息或一个问题中提取最核心的词语，帮助自己迅速把握重点。",
+        scene: "阅读材料、审题、听课记录、写作提纲整理。",
+        task: "请为你当前面对的一个问题提取 3 个关键词，并解释为什么它们重要。",
+        reflection: "关键词是否帮助你抓住了问题的核心？"
+      },
+      {
+        name: "概念拆解法",
+        type: "抽象思维策略",
+        explanation: "概念拆解法是指把一个抽象概念拆成若干组成部分，从而更准确地理解它的含义。",
+        scene: "理解理论概念、分析作文题目、解释专业术语、设计研究问题。",
+        task: "请选择一个你最近学习到的概念，把它拆成 3 个组成部分，并分别解释。",
+        reflection: "拆解之后，你对这个概念的理解是否更具体了？"
+      },
+      {
+        name: "因果链分析法",
+        type: "抽象思维策略",
+        explanation: "因果链分析法是指连续追问“为什么”，寻找问题背后的原因链条。",
+        scene: "分析失败原因、改进学习方法、解决小组问题、制定行动方案。",
+        task: "请写下一个你想解决的问题，并连续追问 3 次“为什么”。",
+        reflection: "你找到的是表面原因，还是更深层的原因？"
+      },
+      {
+        name: "图像联想法",
+        type: "形象思维策略",
+        explanation: "图像联想法是指把抽象内容转化为具体画面，通过图像帮助理解和记忆。",
+        scene: "记忆知识点、理解抽象概念、构思海报、设计展示内容。",
+        task: "请把你当前学习的一个知识点想象成一幅画，并描述画面中有什么。",
+        reflection: "图像化之后，这个知识点是否更容易记住？"
+      },
+      {
+        name: "情境模拟法",
+        type: "形象思维策略",
+        explanation: "情境模拟法是指在头脑中模拟一个具体场景，帮助自己预测过程、发现问题。",
+        scene: "演讲准备、活动策划、沟通表达、实验流程检查。",
+        task: "请想象你正在完成一项重要任务，从开始到结束会经历哪些环节？",
+        reflection: "模拟过程中，你是否发现了可能出错的地方？"
+      },
+      {
+        name: "流程图法",
+        type: "形象思维策略",
+        explanation: "流程图法是指把任务或问题按照先后顺序画成流程，帮助自己看清步骤。",
+        scene: "制定计划、整理实验流程、安排复习进度、完成项目任务。",
+        task: "请把你要完成的一件事情分成 5 个步骤，并按顺序写下来。",
+        reflection: "写出流程后，你是否更清楚下一步该做什么？"
+      },
+      {
+        name: "角色代入法",
+        type: "形象思维策略",
+        explanation: "角色代入法是指从另一个人的角度想象问题，帮助自己获得新的理解。",
+        scene: "沟通冲突、小组合作、用户需求分析、换位思考。",
+        task: "请从老师、同学或使用者的角度重新看待你当前的问题。",
+        reflection: "换一个角色后，你是否发现了自己原来忽略的想法？"
+      },
+      {
+        name: "逆向思考法",
+        type: "创新思维策略",
+        explanation: "逆向思考法是指从相反方向思考问题，通过思考“怎样会失败”来反推出改进方法。",
+        scene: "方案设计、风险预防、活动策划、问题解决。",
+        task: "如果要让你当前的任务失败，可能会有哪些原因？请列出 3 条，并反向提出避免方法。",
+        reflection: "逆向思考是否帮助你发现了潜在风险？"
+      },
+      {
+        name: "组合创新法",
+        type: "创新思维策略",
+        explanation: "组合创新法是指把两个或多个原本不同的元素结合起来，形成新的想法。",
+        scene: "产品设计、课程作业、活动策划、创意写作。",
+        task: "请把“学习”和“游戏”两个元素组合起来，设计一个小功能或小活动。",
+        reflection: "组合之后是否产生了比原来更有趣的方案？"
+      },
+      {
+        name: "替代改造法",
+        type: "创新思维策略",
+        explanation: "替代改造法是指尝试替换问题中的某个元素，看是否能产生新的解决方式。",
+        scene: "改进作品、优化流程、设计新方案、解决资源不足的问题。",
+        task: "请思考：如果你不能使用原来的方法完成任务，可以用什么方式替代？",
+        reflection: "替代方案是否打开了新的思路？"
+      },
+      {
+        name: "头脑风暴法",
+        type: "创新思维策略",
+        explanation: "头脑风暴法是指在短时间内尽可能多地产生想法，先追求数量，再筛选质量。",
+        scene: "选题构思、活动创意、作品设计、小组讨论。",
+        task: "请在 2 分钟内为你当前的问题写出至少 5 个可能方案。",
+        reflection: "当你暂时不评价想法好坏时，是否更容易产生新点子？"
+      },
+      {
+        name: "自我提问法",
+        type: "元认知监控策略",
+        explanation: "自我提问法是指通过向自己提问来检查理解、发现漏洞和调整思路。",
+        scene: "复习检查、写作修改、任务推进、问题解决。",
+        task: "请围绕当前问题向自己提出 3 个问题，并尝试回答。",
+        reflection: "这些问题是否帮助你发现了思考中的空白？"
+      },
+      {
+        name: "反思修正法",
+        type: "元认知监控策略",
+        explanation: "反思修正法是指在完成任务后回顾自己的过程，发现不足并提出改进方法。",
+        scene: "作业修改、考试复盘、活动总结、学习方法调整。",
+        task: "请回顾最近一次任务完成过程，写出 1 个做得好的地方和 1 个需要改进的地方。",
+        reflection: "你的改进方法是否具体、可操作？"
+      },
+      {
+        name: "目标检查法",
+        type: "元认知监控策略",
+        explanation: "目标检查法是指在行动过程中不断对照目标，判断自己是否偏离方向。",
+        scene: "制定计划、执行任务、准备汇报、长期学习。",
+        task: "请写下你当前任务的最终目标，并检查你现在的行动是否服务于这个目标。",
+        reflection: "你是否需要调整当前的行动重点？"
+      },
+      {
+        name: "错误复盘法",
+        type: "元认知监控策略",
+        explanation: "错误复盘法是指把错误当作信息来源，通过分析错误来改进后续行动。",
+        scene: "考试订正、实验失败、沟通失误、项目总结。",
+        task: "请回忆最近一次出错经历，分析错误发生的原因，并提出一个避免重复出错的方法。",
+        reflection: "你是否从错误中提炼出了可迁移的经验？"
+      }
+    ];
+
+    const modeSelect = document.getElementById("modeSelect");
+    const typeSelect = document.getElementById("typeSelect");
+    const drawButton = document.getElementById("drawButton");
+    const cardDisplay = document.getElementById("cardDisplay");
+    const drawStatus = document.getElementById("drawStatus");
+    const problemInput = document.getElementById("problemInput");
+    const thinkingInput = document.getElementById("thinkingInput");
+    const reflectionInput = document.getElementById("reflectionInput");
+    const clearButton = document.getElementById("clearButton");
+    const generateButton = document.getElementById("generateButton");
+    const downloadButton = document.getElementById("downloadButton");
+    const recordStatus = document.getElementById("recordStatus");
+    const recordOutput = document.getElementById("recordOutput");
+
+    let currentCard = null;
+    let generatedRecord = "";
+
+    function createElementWithText(tagName, className, text) {
+      const element = document.createElement(tagName);
+      if (className) {
+        element.className = className;
+      }
+      element.textContent = text;
+      return element;
+    }
+
+    function getTypeClass(type) {
+      const typeClassMap = {
+        "抽象思维策略": "type-abstract",
+        "形象思维策略": "type-image",
+        "创新思维策略": "type-creative",
+        "元认知监控策略": "type-meta"
+      };
+      return typeClassMap[type] || "";
+    }
+
+    function showDefaultCardMessage() {
+      const message = createElementWithText(
+        "p",
+        "empty-message",
+        "请先选择训练方式，并点击按钮抽取一张思维策略卡片。"
+      );
+      cardDisplay.replaceChildren(message);
+    }
+
+    function addDetailItem(parent, label, text) {
+      const row = document.createElement("div");
+      row.className = "detail-item";
+
+      const labelElement = createElementWithText("div", "detail-label", label);
+      const textElement = createElementWithText("div", "detail-text", text);
+
+      row.append(labelElement, textElement);
+      parent.appendChild(row);
+    }
+
+    function renderStrategyCard(card) {
+      const container = document.createElement("article");
+
+      const header = document.createElement("div");
+      header.className = "strategy-header";
+
+      const title = createElementWithText("h3", "strategy-name", "策略名称：" + card.name);
+      const tag = createElementWithText("span", "type-tag " + getTypeClass(card.type), card.type);
+      header.append(title, tag);
+
+      const detailList = document.createElement("div");
+      detailList.className = "detail-list";
+      addDetailItem(detailList, "所属类型：", card.type);
+      addDetailItem(detailList, "策略解释：", card.explanation);
+      addDetailItem(detailList, "适用场景：", card.scene);
+      addDetailItem(detailList, "训练任务：", card.task);
+      addDetailItem(detailList, "反思提示：", card.reflection);
+
+      container.append(header, detailList);
+      cardDisplay.replaceChildren(container);
+    }
+
+    function clearRecord() {
+      generatedRecord = "";
+      recordOutput.textContent = "";
+      recordOutput.style.display = "none";
+      recordStatus.textContent = "";
+      downloadButton.disabled = true;
+    }
+
+    function drawStrategyCard() {
+      const mode = modeSelect.value;
+      const selectedType = typeSelect.value;
+      const candidateCards = mode === "type"
+        ? strategyCards.filter(function(card) {
+          return card.type === selectedType;
+        })
+        : strategyCards;
+
+      const randomIndex = Math.floor(Math.random() * candidateCards.length);
+      currentCard = candidateCards[randomIndex];
+      renderStrategyCard(currentCard);
+      clearRecord();
+      drawStatus.textContent = "已抽取：" + currentCard.name + "。";
+    }
+
+    function getTrimmedValue(inputElement) {
+      return inputElement.value.trim();
+    }
+
+    function valueOrDefault(value) {
+      return value === "" ? "未填写" : value;
+    }
+
+    function formatDateTime(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hour = String(date.getHours()).padStart(2, "0");
+      const minute = String(date.getMinutes()).padStart(2, "0");
+      return year + "年" + month + "月" + day + "日 " + hour + ":" + minute;
+    }
+
+    function buildTrainingRecord(problem, thinking, reflection) {
+      const timeText = formatDateTime(new Date());
+      return [
+        "《思维策略抽卡训练记录》",
+        "",
+        "训练时间：" + timeText,
+        "抽取策略：【" + currentCard.name + "】",
+        "所属类型：【" + currentCard.type + "】",
+        "",
+        "一、我想解决的问题",
+        valueOrDefault(problem),
+        "",
+        "二、我使用的思维策略",
+        currentCard.explanation,
+        "",
+        "三、我的思考过程",
+        valueOrDefault(thinking),
+        "",
+        "四、我的反思总结",
+        valueOrDefault(reflection),
+        "",
+        "五、本次训练启发",
+        "通过本次训练，我尝试将思维策略应用到具体问题中。这个过程帮助我把原本模糊的问题转化为可以分析、表达和改进的思考记录，也体现了思维训练中“策略化”和“反思性”的特点。"
+      ].join("\n");
+    }
+
+    function generateRecord() {
+      if (!currentCard) {
+        alert("请先抽取思维策略。");
+        recordStatus.textContent = "请先抽取思维策略。";
+        return;
+      }
+
+      const problem = getTrimmedValue(problemInput);
+      const thinking = getTrimmedValue(thinkingInput);
+      const reflection = getTrimmedValue(reflectionInput);
+
+      if (problem === "" && thinking === "" && reflection === "") {
+        alert("请至少填写一项内容。");
+        recordStatus.textContent = "请至少填写一项内容后再生成记录。";
+        return;
+      }
+
+      generatedRecord = buildTrainingRecord(problem, thinking, reflection);
+      recordOutput.textContent = generatedRecord;
+      recordOutput.style.display = "block";
+      recordStatus.textContent = "训练记录已生成，可以下载保存。";
+      downloadButton.disabled = false;
+    }
+
+    function downloadRecord() {
+      if (!generatedRecord) {
+        alert("请先生成训练记录。");
+        recordStatus.textContent = "请先生成训练记录。";
+        return;
+      }
+
+      const blob = new Blob([generatedRecord], { type: "text/plain;charset=utf-8" });
+      const objectUrl = URL.createObjectURL(blob);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = objectUrl;
+      downloadLink.download = "思维策略抽卡训练记录.txt";
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+
+      setTimeout(function() {
+        URL.revokeObjectURL(objectUrl);
+      }, 0);
+    }
+
+    function clearInputs() {
+      problemInput.value = "";
+      thinkingInput.value = "";
+      reflectionInput.value = "";
+      recordStatus.textContent = "已清空填写内容，当前策略卡片保留。";
+    }
+
+    modeSelect.addEventListener("change", function() {
+      typeSelect.disabled = modeSelect.value === "random";
+      drawStatus.textContent = "";
+    });
+
+    drawButton.addEventListener("click", drawStrategyCard);
+    generateButton.addEventListener("click", generateRecord);
+    downloadButton.addEventListener("click", downloadRecord);
+    clearButton.addEventListener("click", clearInputs);
+
+    showDefaultCardMessage();
+  </script>
+</body>
+</html>
